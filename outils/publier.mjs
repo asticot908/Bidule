@@ -1,7 +1,9 @@
-// Prépare la publication d'un APK : node outils/publier.mjs Bidulo.apk
+// Prépare la publication d'un APK : node outils/publier.mjs Bidulo.apk edition.pem
+// edition.pem est la clé d'édition, à garder pour toi : le serveur refuse toute version qui n'est pas signée avec elle.
 // puis : git add -A maj && git commit -m "Bidulo 1.x" && git push. Le serveur du jeu regarde ce dépôt et prévient les joueurs.
 // L'APK est coupé en morceaux : un jeu déjà installé ne télécharge que ceux qu'il n'a pas. Mêmes coupures que dans l'application.
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, existsSync } from 'fs'; import { createHash } from 'crypto'; import { inflateRawSync } from 'zlib';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, existsSync } from 'fs'; import { createHash, createPrivateKey, sign } from 'crypto'; import { inflateRawSync } from 'zlib';
+const pem = process.argv[3] || process.env.BIDULO_EDITION; if (!pem) throw new Error('Il manque la clé : node outils/publier.mjs Bidulo.apk edition.pem'); const cle = createPrivateKey(readFileSync(pem));
 const b = readFileSync(process.argv[2]), sha = x => createHash('sha256').update(x).digest('hex'), n = b.length;
 let e = n - 22; while (e >= 0 && b.readUInt32LE(e) !== 0x06054b50) e--; if (e < 0) throw new Error("Ce fichier n'est pas un APK.");
 let q = b.readUInt32LE(e + 16); const C = [0, n]; let v = null;
@@ -16,4 +18,5 @@ const M = new URL('../maj/', import.meta.url), P = new URL('pieces/', M); mkdirS
 const avant = existsSync(new URL('maj.json', M)) ? JSON.parse(readFileSync(new URL('maj.json', M))) : { code: 0 }; if (v.code < avant.code) throw new Error(`La version ${avant.nom} est déjà publiée, et plus récente.`);
 const L = pieces.map(([o, l]) => [sha(b.subarray(o, o + l)), l]), ai = new Set(readdirSync(P)), bon = new Set(L.map(k => k[0])); let neufs = 0, poids = 0;
 pieces.forEach(([o, l], i) => { if (!ai.has(L[i][0])) { writeFileSync(new URL(L[i][0], P), b.subarray(o, o + l)); ai.add(L[i][0]); neufs++; poids += l; } }); for (const f of ai) if (!bon.has(f)) rmSync(new URL(f, P));
-writeFileSync(new URL('maj.json', M), JSON.stringify({ code: v.code, nom: v.nom, notes: v.notes || [], taille: n, sha: sha(b), pieces: L }) + '\n'); console.log(`Bidulo ${v.nom} : ${L.length} morceaux, dont ${neufs} nouveaux (${(poids / 1e6).toFixed(1)} Mo)`);
+const sig = sign(null, Buffer.from(`bidulo|${v.code}|${v.nom}|${n}|${sha(b)}`), cle).toString('base64');
+writeFileSync(new URL('maj.json', M), JSON.stringify({ code: v.code, nom: v.nom, notes: v.notes || [], taille: n, sha: sha(b), sig, pieces: L }) + '\n'); console.log(`Bidulo ${v.nom} : ${L.length} morceaux, dont ${neufs} nouveaux (${(poids / 1e6).toFixed(1)} Mo)`);
