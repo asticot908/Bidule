@@ -19,4 +19,4 @@ const avant = existsSync(new URL('maj.json', M)) ? JSON.parse(readFileSync(new U
 const L = pieces.map(([o, l]) => [sha(b.subarray(o, o + l)), l]), ai = new Set(readdirSync(P)), bon = new Set(L.map(k => k[0])); let neufs = 0, poids = 0;
 pieces.forEach(([o, l], i) => { if (!ai.has(L[i][0])) { writeFileSync(new URL(L[i][0], P), b.subarray(o, o + l)); ai.add(L[i][0]); neufs++; poids += l; } }); for (const f of ai) if (!bon.has(f)) rmSync(new URL(f, P));
 const sig = sign(null, Buffer.from(`bidulo|${v.code}|${v.nom}|${n}|${sha(b)}`), cle).toString('base64');
-writeFileSync(new URL('maj.json', M), JSON.stringify({ code: v.code, nom: v.nom, notes: v.annonce || v.notes || [], taille: n, sha: sha(b), sig, pieces: L }) + '\n'); console.log(`Bidulo ${v.nom} : ${L.length} morceaux, dont ${neufs} nouveaux (${(poids / 1e6).toFixed(1)} Mo)`);
+writeFileSync(new URL('maj.json', M), JSON.stringify({ code: v.code, nom: v.nom, notes: v.annonce || v.notes || [], l: v.l, taille: n, sha: sha(b), sig, pieces: L }) + '\n'); console.log(`Bidulo ${v.nom} : ${L.length} morceaux, dont ${neufs} nouveaux (${(poids / 1e6).toFixed(1)} Mo)`);
